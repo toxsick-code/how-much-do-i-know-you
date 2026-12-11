@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How Well Do You Know Me? ❤️</title>
+  <!-- Confetti Library for Celebrations -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Poppins', sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(135deg, #ff758c 0%, #ff7eb3 50%, #fad0c4 100%);
+      transition: background 0.6s ease;
+      padding: 20px;
+      overflow-x: hidden;
+    }
+
+    /* Dynamic Themes for Match / Mismatch */
+    body.match-theme {
+      background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+    }
+
+    body.mismatch-theme {
+      background: linear-gradient(135deg, #3a1c71 0%, #d76d77 50%, #ffaf7b 100%);
+    }
+
+    .container {
+      background: rgba(255, 255, 255, 0.95);
+      backdrop-filter: blur(10px);
+      width: 100%;
+      max-width: 480px;
+      border-radius: 24px;
+      padding: 30px 25px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.18);
+      text-align: center;
+      position: relative;
+      z-index: 10;
+      transition: transform 0.3s ease;
+    }
+
+    /* Shake Animation on Wrong Answer */
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      20% { transform: translateX(-12px) rotate(-1deg); }
+      40% { transform: translateX(12px) rotate(1deg); }
+      60% { transform: translateX(-10px); }
+      80% { transform: translateX(10px); }
+    }
+
+    .shake {
+      animation: shake 0.5s ease-in-out;
+    }
+
+    /* Pop Animation on Right Answer */
+    @keyframes pop {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.04); }
+      100% { transform: scale(1); }
+    }
+
+    .pop {
+      animation: pop 0.4s ease;
+    }
+
+    h1 {
+      font-size: 24px;
+      color: #2d3436;
+      margin-bottom: 8px;
+      font-weight: 800;
+    }
+
+    .btn {
+      width: 100%;
+      padding: 14px;
+      border: none;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #ff5e7e, #ff85a1);
+      color: white;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      box-shadow: 0 8px 20px rgba(255, 94, 126, 0.35);
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 24px rgba(255, 94, 126, 0.45);
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    /* Scoreboard Header */
+    .scoreboard {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f8f9fa;
+      padding: 10px 16px;
+      border-radius: 14px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      font-weight: 700;
+      border: 1px solid #edf2f7;
+    }
+
+    .score-pill {
+      padding: 4px 10px;
+      border-radius: 20px;
+    }
+
+    .correct-pill {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .wrong-pill {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .q-counter {
+      color: #636e72;
+    }
+
+    /* Progress Bar */
+    .progress-wrap {
+      width: 100%;
+      height: 6px;
+      background: #eee;
+      border-radius: 10px;
+      margin-bottom: 22px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 10%;
+      background: linear-gradient(90deg, #ff5e7e, #ff99ac);
+      transition: width 0.4s ease;
+    }
+
+    /* Question & Options */
+    .question-text {
+      font-size: 20px;
+      font-weight: 700;
+      color: #2d3436;
+      margin-bottom: 24px;
+      line-height: 1.4;
+    }
+
+    .options {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .option-btn {
+      padding: 16px 20px;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      background: #ffffff;
+      font-size: 16px;
+      font-weight: 600;
+      color: #2d3436;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .option-btn:hover:not(:disabled) {
+      border-color: #ff758c;
+      background: #fff5f7;
+      transform: translateY(-2px);
+    }
+
+    .option-btn:disabled {
+      cursor: default;
+    }
+
+    .option-btn.selected-correct {
+      background: #d4edda;
+      border-color: #28a745;
+      color: #155724;
+    }
+
+    .option-btn.selected-wrong {
+      background: #f8d7da;
+      border-color: #dc3545;
+      color: #721c24;
+    }
+
+    .option-btn.actual-answer {
+      border-color: #28a745;
+      background: #e8f8ee;
+      color: #155724;
+    }
+
+    /* Reveal Box */
+    .reveal-box {
+      margin-top: 22px;
+      padding: 16px;
+      border-radius: 16px;
+      display: none;
+      animation: fadeIn 0.35s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .reveal-match {
+      background: #e6fffa;
+      border: 2px solid #38b2ac;
+      color: #234e52;
+    }
+
+    .reveal-mismatch {
+      background: #fff5f5;
+      border: 2px solid #fc8181;
+      color: #742a2a;
+    }
+
+    .reveal-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .reveal-detail {
+      font-size: 14px;
+      margin-bottom: 14px;
+      line-height: 1.5;
+    }
+
+    .next-btn {
+      background: #2d3436;
+      color: #fff;
+      padding: 12px 24px;
+      border: none;
+      border-radius: 12px;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: 0.2s;
+      width: 100%;
+    }
+
+    .next-btn:hover {
+      background: #000;
+    }
+
+    /* Floating Emoji Rain Container */
+    .emoji-particle {
+      position: fixed;
+      top: -50px;
+      font-size: 32px;
+      pointer-events: none;
+      z-index: 9999;
+      animation: fall linear forwards;
+    }
+
+    @keyframes fall {
+      to {
+        transform: translateY(110vh) rotate(360deg);
+      }
+    }
+
+    /* Result Screen */
+    .result-score {
+      font-size: 52px;
+      font-weight: 800;
+      background: linear-gradient(135deg, #ff5e7e, #ff9966);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin: 10px 0;
+    }
+
+    .result-badge {
+      display: inline-block;
+      padding: 8px 18px;
+      background: #fff0f3;
+      color: #ff4d6d;
+      border-radius: 20px;
+      font-weight: 700;
+      font-size: 15px;
+      margin-bottom: 14px;
+    }
+
+    .result-msg {
+      font-size: 15px;
+      color: #4a5568;
+      line-height: 1.6;
+      margin-bottom: 22px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 1. QUIZ SCREEN -->
+  <div class="container" id="quiz-screen">
+    <!-- Top Live Scoreboard -->
+    <div class="scoreboard">
+      <span class="score-pill correct-pill">✅ Matched: <span id="correct-count">0</span></span>
+      <span class="q-counter">Q <span id="current-q-num">1</span>/10</span>
+      <span class="score-pill wrong-pill">❌ Missed: <span id="wrong-count">0</span></span>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-bar" id="progress-bar"></div>
+    </div>
+
+    <div class="question-text" id="question-text">Loading question...</div>
+
+    <div class="options" id="options-container"></div>
+
+    <!-- Reveal Section after Girlfriend selects -->
+    <div class="reveal-box" id="reveal-box">
+      <div class="reveal-title" id="reveal-title"></div>
+      <div class="reveal-detail" id="reveal-detail"></div>
+      <button class="next-btn" id="next-btn" onclick="nextQuestion()">Next Question ➡️</button>
+    </div>
+  </div>
+
+  <!-- 2. FINAL RESULT SCREEN -->
+  <div class="container hidden" id="result-screen">
+    <div style="font-size: 56px;" id="result-emoji">🥰</div>
+    <h1>How Well Do You Know Me?</h1>
+    <div class="result-score" id="final-score">0 / 10</div>
+    <div class="result-badge" id="result-badge">Soulmate Level</div>
+    <p class="result-msg" id="result-msg"></p>
+    <button class="btn" onclick="restartQuiz()">Play Again 🔄</button>
+  </div>
+
+  <script>
+    // ==========================================
+    // QUESTIONS & YOUR PRE-SELECTED ANSWERS
+    // ==========================================
+    const quizData = [
+      {
+        question: "1. Am I a morning person or a night owl?",
+        options: ["Morning Person ☀️", "Night Owl 🦉"],
+        myAnswer: 1, // Night Owl
+        matchText: "YESS! 🦉 Raat bhar jaagna aur late night baatein karna hi toh asli vibe hai!",
+        mismatchText: "Arre nahi! 😅 Main pakka Night Owl 🦉 hoon, subah uthna toh jung jeetne jaisa hai!"
+      },
+      {
+        question: "2. What do I love more: Mountains or Beaches?",
+        options: ["Mountains 🏔️", "Beaches 🏖️"],
+        myAnswer: 0, // Mountains
+        matchText: "Spot on! 🏔️ Pahadon ki thandi hawa aur sukoon... aur saath mein tum!",
+        mismatchText: "Oops! 🏔️ Mujhe Mountains pasand hain! Beaches se zyada pahad dil ke kareeb hain."
+      },
+      {
+        question: "3. My go-to drink: Coffee or Tea?",
+        options: ["Coffee ☕", "Tea / Chai 🍵"],
+        myAnswer: 1, // Tea
+        matchText: "Wah! 🍵 Ek garma-garam adrak wali chai aur tumhara saath—best combo!",
+        mismatchText: "Haww! 😱 Chai lover hoon main! Coffee nahi, Tea 🍵 is life!"
+      },
+      {
+        question: "4. Ideal date night: Cozy movie night or Long drive?",
+        options: ["Cozy Movie Night 🎬", "Long Drive 🚗"],
+        myAnswer: 0, // Movie night
+        matchText: "Bilkul sahi! 🎬 Kambal, snacks, ek acchi movie aur bas hum dono!",
+        mismatchText: "Close, par maine Cozy Movie Night 🎬 choose kiya tha! Ghar pe chill karna best hai."
+      },
+      {
+        question: "5. Food mood: Street food or Fancy restaurant dinner?",
+        options: ["Street Food 🥟", "Fancy Dinner 🍽️"],
+        myAnswer: 0, // Street food
+        matchText: "100% True! 🥟 Golgappe, momos aur street food ka maza kisi 5-star mein kahan!",
+        mismatchText: "Nahi yaar! 😋 Mujhe toh Street Food 🥟 zyada pasand hai—taste asli wahin milta hai!"
+      },
+      {
+        question: "6. Weekend vibe: Sleeping & chilling or Going out & exploring?",
+        options: ["Sleeping & Chilling 🛌", "Going Out & Exploring 🌆"],
+        myAnswer: 1, // Going out exploring
+        matchText: "Yes baby! 🌆 Nayi jagah ghumna aur explore karna mujhe zyada pasand hai!",
+        mismatchText: "Galat guess! 😜 Weekend pe ghar pe sone se better hai Going Out & Exploring 🌆!"
+      },
+      {
+        question: "7. What excites me more: Surprise gift or Handwritten letter?",
+        options: ["Surprise Gift 🎁", "Handwritten Letter 💌"],
+        myAnswer: 1, // Letter
+        matchText: "Aww, you know my heart! 💌 Ek handwritten letter ki value kisi bhi gift se badi hoti hai.",
+        mismatchText: "Gift accha hai, par mere liye Handwritten Letter 💌 sabse special hota hai!"
+      },
+      {
+        question: "8. When we have a small argument, who says sorry first?",
+        options: ["Me (Main) 🙋‍♂️", "You (Tum) 🙋‍♀️"],
+        myAnswer: 0, // Me
+        matchText: "Haha, maanna padega! 🙋‍♂️ Main hi pehle sorry bolta hoon kyunki tumse zyada zaroori kuch nahi!",
+        mismatchText: "Jhooth mat bolo! 😂 Hamesha main (🙋‍♂️) hi pehle sorry bolta hoon!"
+      },
+      {
+        question: "9. What is my favorite season?",
+        options: ["Monsoon / Rainy 🌧️", "Winter ❄️"],
+        myAnswer: 1, // Winter
+        matchText: "Correct! ❄️ Winter ki thand, hoodies aur cozy vibes best hoti hain!",
+        mismatchText: "Nahi re! ❄️ Mera favorite season Winter hai, thand ka maza hi alag hai!"
+      },
+      {
+        question: "10. What matters most to me in our relationship?",
+        options: ["Deep talks & loyalty 💬", "Fun, adventures & memories 🎉"],
+        myAnswer: 1, // Fun adventure and memories
+        matchText: "Bulls-eye! 🎉 Hamesha haste rehna, adventures karna aur dher saari memories banana!",
+        mismatchText: "Sab zaroori hai, par maine Fun, Adventures & Memories 🎉 select kiya tha!"
+      }
+    ];
+
+    // ==========================================
+    // STATE VARIABLES
+    // ==========================================
+    let currentIndex = 0;
+    let correctScore = 0;
+    let wrongScore = 0;
+
+    // ==========================================
+    // 1. LOAD QUESTION
+    // ==========================================
+    function loadQuestion() {
+      document.body.className = ""; // Reset background theme
+      const q = quizData[currentIndex];
+
+      document.getElementById("current-q-num").textContent = currentIndex + 1;
+      document.getElementById("progress-bar").style.width = `${((currentIndex + 1) / quizData.length) * 100}%`;
+      document.getElementById("question-text").textContent = q.question;
+
+      const optionsContainer = document.getElementById("options-container");
+      optionsContainer.innerHTML = "";
+
+      q.options.forEach((opt, idx) => {
+        const btn = document.createElement("button");
+        btn.className = "option-btn";
+        btn.textContent = opt;
+        btn.onclick = () => selectAnswer(idx);
+        optionsContainer.appendChild(btn);
+      });
+
+      const revealBox = document.getElementById("reveal-box");
+      revealBox.style.display = "none";
+      revealBox.className = "reveal-box";
+    }
+
+    // ==========================================
+    // 2. HANDLE SELECTION & REVEAL
+    // ==========================================
+    function selectAnswer(selectedIndex) {
+      const q = quizData[currentIndex];
+      const buttons = document.querySelectorAll(".option-btn");
+      const quizScreen = document.getElementById("quiz-screen");
+      const revealBox = document.getElementById("reveal-box");
+      const revealTitle = document.getElementById("reveal-title");
+      const revealDetail = document.getElementById("reveal-detail");
+      const nextBtn = document.getElementById("next-btn");
+
+      // Disable all buttons after selection
+      buttons.forEach(b => b.disabled = true);
+
+      const isMatch = (selectedIndex === q.myAnswer);
+
+      if (isMatch) {
+        // MATCH CASE
+        correctScore++;
+        document.getElementById("correct-count").textContent = correctScore;
+        buttons[selectedIndex].classList.add("selected-correct");
+
+        document.body.className = "match-theme";
+        quizScreen.classList.remove("pop");
+        void quizScreen.offsetWidth;
+        quizScreen.classList.add("pop");
+
+        revealBox.classList.add("reveal-match");
+        revealTitle.innerHTML = "🎉 IT'S A MATCH! (+1 Point)";
+        revealDetail.innerHTML = `Maine bhi <b>"${q.options[q.myAnswer]}"</b> hi select kiya tha!<br>${q.matchText}`;
+
+        // Trigger Unique Celebration for this Question!
+        triggerUniqueCelebration(currentIndex);
+      } else {
+        // MISMATCH CASE
+        wrongScore++;
+        document.getElementById("wrong-count").textContent = wrongScore;
+        buttons[selectedIndex].classList.add("selected-wrong");
+        buttons[q.myAnswer].classList.add("actual-answer");
+
+        document.body.className = "mismatch-theme";
+        quizScreen.classList.remove("shake");
+        void quizScreen.offsetWidth;
+        quizScreen.classList.add("shake");
+
+        revealBox.classList.add("reveal-mismatch");
+        revealTitle.innerHTML = "🙈 OOPS! NOT A MATCH!";
+        revealDetail.innerHTML = `Maine <b>"${q.options[q.myAnswer]}"</b> select kiya tha!<br>${q.mismatchText}`;
+
+        // Trigger Sad/Funny Emoji Rain
+        spawnEmojiRain(["🙈", "💔", "😜", "🥺", "😂"], 14);
+      }
+
+      nextBtn.textContent = (currentIndex === quizData.length - 1) ? "See Final Score 🏆" : "Next Question ➡️";
+      revealBox.style.display = "block";
+    }
+
+    // ==========================================
+    // 3. 10 DIFFERENT CELEBRATIONS ON MATCH
+    // ==========================================
+    function triggerUniqueCelebration(index) {
+      switch (index) {
+        case 0: // Classic Confetti Blast
+          confetti({ particleCount: 100, spread: 70, origin: { y: 0.6 } });
+          break;
+        case 1: // Mountain Snow & Hearts Rain
+          spawnEmojiRain(["🏔️", "❄️", "❤️", "✨"], 25);
+          break;
+        case 2: // Side Cannons Confetti
+          confetti({ particleCount: 60, angle: 60, spread: 55, origin: { x: 0 } });
+          confetti({ particleCount: 60, angle: 120, spread: 55, origin: { x: 1 } });
+          break;
+        case 3: // Romantic Hearts & Stars Shower
+          spawnEmojiRain(["💖", "🥰", "🎬", "💕", "🌟"], 28);
+          break;
+        case 4: // Gold & Party Burst
+          confetti({ particleCount: 120, spread: 100, startVelocity: 35, colors: ['#FFD700', '#FF69B4', '#00FF7F'] });
+          break;
+        case 5: // Fireworks Effect
+          let end = Date.now() + 1000;
+          (function frame() {
+            confetti({ particleCount: 15, angle: 60, spread: 55, origin: { x: 0 } });
+            confetti({ particleCount: 15, angle: 120, spread: 55, origin: { x: 1 } });
+            if (Date.now() < end) requestAnimationFrame(frame);
+          }());
+          break;
+        case 6: // Love Letters & Kisses Rain
+          spawnEmojiRain(["💌", "😘", "❤️", "🌹", "✨"], 30);
+          break;
+        case 7: // Laughing & Cute Celebration
+          spawnEmojiRain(["😂", "🙋‍♂️", "❤️", "👑", "🥳"], 26);
+          confetti({ particleCount: 80, spread: 80, origin: { y: 0.7 } });
+          break;
+        case 8: // Winter Wonderland Snowfall
+          spawnEmojiRain(["❄️", "☃️", "💙", "✨", "🧣"], 32);
+          break;
+        case 9: // Grand Finale Mega Celebration
+          confetti({ particleCount: 150, spread: 120, origin: { y: 0.5 } });
+          spawnEmojiRain(["🎉", "❤️", "🔥", "🥂", "💍"], 35);
+          break;
+      }
+    }
+
+    // Helper for Emoji Rain
+    function spawnEmojiRain(emojis, count) {
+      for (let i = 0; i < count; i++) {
+        setTimeout(() => {
+          const el = document.createElement("div");
+          el.className = "emoji-particle";
+          el.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+          el.style.left = Math.random() * 95 + "vw";
+          el.style.animationDuration = (Math.random() * 1.5 + 1.5) + "s";
+          document.body.appendChild(el);
+          setTimeout(() => el.remove(), 3200);
+        }, i * 60);
+      }
+    }
+
+    // ==========================================
+    // 4. NEXT QUESTION & FINAL RESULT
+    // ==========================================
+    function nextQuestion() {
+      currentIndex++;
+      if (currentIndex < quizData.length) {
+        loadQuestion();
+      } else {
+        showFinalResult();
+      }
+    }
+
+    function showFinalResult() {
+      document.body.className = "";
+      document.getElementById("quiz-screen").classList.add("hidden");
+      const resultScreen = document.getElementById("result-screen");
+      resultScreen.classList.remove("hidden");
+
+      document.getElementById("final-score").textContent = `${correctScore} / 10`;
+
+      const badge = document.getElementById("result-badge");
+      const msg = document.getElementById("result-msg");
+      const emoji = document.getElementById("result-emoji");
+
+      if (correctScore >= 8) {
+        emoji.textContent = "👑❤️";
+        badge.textContent = "Certified Soulmate! 💯";
+        msg.textContent = "Tum mujhe mujhse bhi zyada acche se jaanti ho! Humari vibe ekdum unbeatable hai. Love you endlessly! ❤️";
+        confetti({ particleCount: 180, spread: 100, origin: { y: 0.6 } });
+        spawnEmojiRain(["❤️", "👑", "🥰", "✨"], 30);
+      } else if (correctScore >= 5) {
+        emoji.textContent = "🥰✨";
+        badge.textContent = "Super Cute Partner! 💕";
+        msg.textContent = "Kaafi kuch jaa
